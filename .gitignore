@@ -1,0 +1,41 @@
+/.idea/
+build-*/
+*.user
+*.user.*
+*.pro.user
+*.pro.user.*
+*.o
+*.a
+*.lib
+*.dll
+*.exe
+*.obj
+*.log
+*.moc
+*.qrc
+*.rcc
+*.pyc
+*.pyo
+*~
+*.swp
+
+# Qt Creator files
+.moc/
+.qrc/
+*.autosave
+
+# Mac artifacts
+.DS_Store
+
+# Visual Studio
+*.vcxproj*
+*.vcproj*
+*.sln
+
+# Backup files
+*.bak
+
+# Others
+.cache/
+.config/
+__pycache__/
