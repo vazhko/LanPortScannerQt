@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QAtomicInt>
 #include <QObject>
 #include <QString>
 
@@ -15,6 +16,7 @@ public slots:
               int endHost,
               quint16 port,
               int timeoutMs);
+    void stopScan();
 
 signals:
     void hostScanned(const QString &ip, bool open, const QString &errorString, const QString &hostName);
@@ -23,4 +25,5 @@ signals:
 private:
     bool isHostReachable(const QString &ip, int timeoutMs);
     QString resolveHostName(const QString &ip);
+    QAtomicInt m_cancelRequested;
 };

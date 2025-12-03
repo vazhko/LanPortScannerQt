@@ -21,6 +21,7 @@ MainWindow::MainWindow(QWidget *parent)
       m_timeoutSpin(nullptr),
       m_scanButton(nullptr),
       m_table(nullptr),
+      m_isScanning(false),
       m_workerThread(new QThread(this)),
       m_worker(new WorkerScanner())
 {
@@ -40,6 +41,7 @@ MainWindow::MainWindow(QWidget *parent)
 
 MainWindow::~MainWindow()
 {
+    m_worker->stopScan();
     m_workerThread->quit();
     m_workerThread->wait();
 }
@@ -114,9 +116,9 @@ void MainWindow::setupUi()
 
 void MainWindow::setupConnections()
 {
-    // Кнопка "Сканувати"
+    // Кнопка "Сканувати / Стоп"
     connect(m_scanButton, &QPushButton::clicked,
-            this, &MainWindow::startScan);
+            this, &MainWindow::onScanButtonClicked);
 
     // Сигнали від робітника (через queued connection)
     connect(m_worker, &WorkerScanner::hostScanned,
@@ -131,9 +133,24 @@ void MainWindow::resetTable()
     m_table->setRowCount(0);
 }
 
+void MainWindow::onScanButtonClicked()
+{
+    if (m_isScanning) {
+        m_worker->stopScan();
+        m_isScanning = false;
+        m_scanButton->setText(tr("Сканувати"));
+        m_scanButton->setEnabled(true);
+        return;
+    }
+
+    startScan();
+}
+
 void MainWindow::startScan()
 {
-    m_scanButton->setEnabled(false);
+    m_isScanning = true;
+    m_scanButton->setText(tr("Стоп"));
+    m_scanButton->setEnabled(true);
     resetTable();
 
     const QString base = m_baseSubnetEdit->text().trimmed();
@@ -177,5 +194,7 @@ void MainWindow::onHostScanned(const QString &ip,
 
 void MainWindow::onScanFinished()
 {
+    m_isScanning = false;
+    m_scanButton->setText(tr("Сканувати"));
     m_scanButton->setEnabled(true);
 }

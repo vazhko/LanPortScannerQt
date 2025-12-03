@@ -20,6 +20,7 @@ public:
 
 private slots:
     void startScan();
+    void onScanButtonClicked();
     void onHostScanned(const QString &ip, bool open, const QString &errorString, const QString &hostName);
     void onScanFinished();
 
@@ -36,6 +37,7 @@ private:
     QSpinBox    *m_timeoutSpin;
     QPushButton *m_scanButton;
     QTableWidget *m_table;
+    bool m_isScanning;
 
     QThread      *m_workerThread;
     WorkerScanner *m_worker;
