@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QIcon>
 #include <QMainWindow>
 #include <QString>
 
@@ -28,6 +29,7 @@ private:
     void setupUi();
     void setupConnections();
     void resetTable();
+    QIcon createLedIcon() const;
 
 private:
     QLineEdit   *m_baseSubnetEdit;
@@ -38,6 +40,7 @@ private:
     QPushButton *m_scanButton;
     QTableWidget *m_table;
     bool m_isScanning;
+    QIcon m_ledIcon;
 
     QThread      *m_workerThread;
     WorkerScanner *m_worker;
