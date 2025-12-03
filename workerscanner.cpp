@@ -2,6 +2,7 @@
 
 #include <QTcpSocket>
 #include <QAbstractSocket>
+#include <QElapsedTimer>
 #include <QHostAddress>
 #include <QHostInfo>
 #include <QProcess>
@@ -32,7 +33,7 @@ void WorkerScanner::scan(const QString &base,
     m_cancelRequested.storeRelease(0);
 
     QtConcurrent::blockingMap(hosts, [this, port, timeoutMs](const QString &ip) {
-        if (m_cancelRequested.loadAcquire()) {
+        if (shouldStop()) {
             return;
         }
 
@@ -40,16 +41,19 @@ void WorkerScanner::scan(const QString &base,
             return;
         }
 
-        if (m_cancelRequested.loadAcquire()) {
+        if (shouldStop()) {
             return;
         }
 
         QTcpSocket socket;
         socket.connectToHost(ip, port);
 
-        bool ok = socket.waitForConnected(timeoutMs);
-        QString err;
+        const bool ok = waitForConnected(socket, timeoutMs);
+        if (shouldStop() && !ok) {
+            return;
+        }
 
+        QString err;
         if (!ok) {
             err = socket.errorString();
         }
@@ -60,7 +64,7 @@ void WorkerScanner::scan(const QString &base,
         if (ok) {
             socket.disconnectFromHost();
             if (socket.state() != QAbstractSocket::UnconnectedState) {
-                socket.waitForDisconnected(50);
+                waitForDisconnected(socket, 500);
             }
         } else {
             socket.abort();
@@ -77,7 +81,7 @@ void WorkerScanner::stopScan()
 
 bool WorkerScanner::isHostReachable(const QString &ip, int timeoutMs)
 {
-    if (m_cancelRequested.loadAcquire()) {
+    if (shouldStop()) {
         return false;
     }
 
@@ -98,12 +102,15 @@ bool WorkerScanner::isHostReachable(const QString &ip, int timeoutMs)
 #endif
 
     ping.start(QStringLiteral("ping"), args);
-    if (!ping.waitForStarted(timeoutMs)) {
+    if (!ping.waitForStarted(250)) {
         return false;
     }
 
-    ping.waitForFinished(timeoutMs + 500);
-    return (ping.state() == QProcess::NotRunning) && (ping.exitCode() == 0);
+    if (!waitForProcess(ping, timeoutMs + 500)) {
+        return false;
+    }
+
+    return true;
 }
 
 QString WorkerScanner::resolveHostName(const QString &ip)
@@ -118,4 +125,74 @@ QString WorkerScanner::resolveHostName(const QString &ip)
     }
 
     return {};
+}
+
+bool WorkerScanner::waitForConnected(QTcpSocket &socket, int timeoutMs)
+{
+    const int interval = 50;
+    QElapsedTimer timer;
+    timer.start();
+
+    while (timer.elapsed() < timeoutMs) {
+        if (socket.waitForConnected(interval)) {
+            return true;
+        }
+
+        if (shouldStop()) {
+            socket.abort();
+            return false;
+        }
+
+        if (socket.state() == QAbstractSocket::UnconnectedState) {
+            break;
+        }
+    }
+
+    return socket.state() == QAbstractSocket::ConnectedState;
+}
+
+bool WorkerScanner::waitForDisconnected(QTcpSocket &socket, int timeoutMs)
+{
+    const int interval = 50;
+    QElapsedTimer timer;
+    timer.start();
+
+    while (timer.elapsed() < timeoutMs) {
+        if (socket.waitForDisconnected(interval)) {
+            return true;
+        }
+
+        if (shouldStop()) {
+            socket.abort();
+            return false;
+        }
+    }
+
+    return socket.state() == QAbstractSocket::UnconnectedState;
+}
+
+bool WorkerScanner::waitForProcess(QProcess &process, int timeoutMs)
+{
+    const int interval = 50;
+    int elapsed = 0;
+
+    while (elapsed < timeoutMs) {
+        if (process.waitForFinished(interval)) {
+            break;
+        }
+
+        elapsed += interval;
+
+        if (shouldStop()) {
+            process.kill();
+            return false;
+        }
+    }
+
+    if (shouldStop()) {
+        process.kill();
+        return false;
+    }
+
+    return (process.state() == QProcess::NotRunning) && (process.exitCode() == 0);
 }

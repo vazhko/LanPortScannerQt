@@ -4,6 +4,9 @@
 #include <QObject>
 #include <QString>
 
+class QProcess;
+class QTcpSocket;
+
 class WorkerScanner : public QObject
 {
     Q_OBJECT
@@ -25,5 +28,10 @@ signals:
 private:
     bool isHostReachable(const QString &ip, int timeoutMs);
     QString resolveHostName(const QString &ip);
+    bool waitForConnected(QTcpSocket &socket, int timeoutMs);
+    bool waitForDisconnected(QTcpSocket &socket, int timeoutMs);
+    bool waitForProcess(QProcess &process, int timeoutMs);
+    bool shouldStop() const { return m_cancelRequested.loadAcquire(); }
+
     QAtomicInt m_cancelRequested;
 };
