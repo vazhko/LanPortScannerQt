@@ -3,6 +3,7 @@
 #include "workerscanner.h"
 
 #include <QAbstractItemView>
+#include <QApplication>
 #include <QHeaderView>
 #include <QIcon>
 #include <QMetaObject>
@@ -127,9 +128,14 @@ void MainWindow::onHostScanned(const QString &ip,
 
 void MainWindow::onScanFinished()
 {
+    const bool wasScanning = m_isScanning;
     m_isScanning = false;
     ui->scanButton->setText(tr("Сканувати"));
     ui->scanButton->setEnabled(true);
+
+    if (wasScanning) {
+        QApplication::beep();
+    }
 }
 
 QIcon MainWindow::createLedIcon() const
