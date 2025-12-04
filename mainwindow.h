@@ -1,8 +1,10 @@
 #pragma once
 
+#include <QHash>
 #include <QIcon>
 #include <QMainWindow>
 #include <QSoundEffect>
+#include <QColor>
 #include <QString>
 
 class QThread;
@@ -30,16 +32,40 @@ private slots:
     void onScanFinished();
 
 private:
+    struct HostInfo {
+        QString hostName;
+        QString macAddress;
+        QString error;
+        bool portOpen = false;
+    };
+
     void setupConnections();
     void resetTable();
     void adjustTableHeaders();
+    void appendMissingHosts();
+    void appendHostRow(const QString &ip,
+                       const QString &hostName,
+                       const QString &macAddress,
+                       bool open,
+                       const QString &error,
+                       const QIcon &changeIndicator,
+                       const QString &indicatorTooltip,
+                       int changeValue = 0);
     QIcon createLedIcon() const;
+    QIcon createArrowIcon(const QColor &color, bool up) const;
 
 private:
     Ui::MainWindow *ui;
     bool m_isScanning;
+    bool m_showDifferences;
+    bool m_hasPreviousResults;
+    bool m_scanWasCancelled;
     QIcon m_ledIcon;
+    QIcon m_arrowUpIcon;
+    QIcon m_arrowDownIcon;
     QSoundEffect m_completionSound;
     QThread *m_workerThread;
     WorkerScanner *m_worker;
+    QHash<QString, HostInfo> m_previousHosts;
+    QHash<QString, HostInfo> m_currentHosts;
 };

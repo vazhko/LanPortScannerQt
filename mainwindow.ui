@@ -126,7 +126,7 @@
     <item>
      <widget class="QTableWidget" name="resultTable">
       <property name="columnCount">
-       <number>5</number>
+       <number>6</number>
       </property>
       <column>
        <property name="text">
@@ -146,6 +146,11 @@
       <column>
        <property name="text">
         <string>Порт відкритий</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Зміни</string>
        </property>
       </column>
       <column>
