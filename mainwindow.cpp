@@ -59,9 +59,7 @@ void MainWindow::adjustTableHeaders()
     ui->resultTable->setSelectionMode(QAbstractItemView::SingleSelection);
 
     auto *header = ui->resultTable->horizontalHeader();
-    header->setSectionResizeMode(0, QHeaderView::ResizeToContents);
-    header->setSectionResizeMode(1, QHeaderView::ResizeToContents);
-    header->setSectionResizeMode(2, QHeaderView::ResizeToContents);
+    header->setSectionResizeMode(QHeaderView::Interactive);
     header->setSectionResizeMode(3, QHeaderView::Stretch);
 }
 
