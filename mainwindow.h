@@ -2,6 +2,7 @@
 
 #include <QIcon>
 #include <QMainWindow>
+#include <QSoundEffect>
 #include <QString>
 
 class QThread;
@@ -24,7 +25,8 @@ private slots:
     void onHostScanned(const QString &ip,
                        bool open,
                        const QString &errorString,
-                       const QString &hostName);
+                       const QString &hostName,
+                       const QString &macAddress);
     void onScanFinished();
 
 private:
@@ -37,6 +39,7 @@ private:
     Ui::MainWindow *ui;
     bool m_isScanning;
     QIcon m_ledIcon;
+    QSoundEffect m_completionSound;
     QThread *m_workerThread;
     WorkerScanner *m_worker;
 };

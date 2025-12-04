@@ -3,7 +3,6 @@
 #include "workerscanner.h"
 
 #include <QAbstractItemView>
-#include <QApplication>
 #include <QHeaderView>
 #include <QIcon>
 #include <QMetaObject>
@@ -11,6 +10,7 @@
 #include <QPixmap>
 #include <QTableWidgetItem>
 #include <QThread>
+#include <QUrl>
 #include <Qt>
 
 MainWindow::MainWindow(QWidget *parent)
@@ -23,6 +23,10 @@ MainWindow::MainWindow(QWidget *parent)
     ui->setupUi(this);
     m_ledIcon = createLedIcon();
     adjustTableHeaders();
+    m_completionSound.setSource(
+        QUrl(QStringLiteral("qrc:/sounds/CHIMES.WAV")));
+    m_completionSound.setLoopCount(1);
+    m_completionSound.setVolume(0.9);
 
     // Робітник працює в окремому потоці
     m_worker->moveToThread(m_workerThread);
@@ -61,7 +65,7 @@ void MainWindow::adjustTableHeaders()
 
     auto *header = ui->resultTable->horizontalHeader();
     header->setSectionResizeMode(QHeaderView::Interactive);
-    header->setSectionResizeMode(3, QHeaderView::Stretch);
+    header->setSectionResizeMode(4, QHeaderView::Stretch);
 }
 
 void MainWindow::resetTable()
@@ -104,7 +108,8 @@ void MainWindow::startScan()
 void MainWindow::onHostScanned(const QString &ip,
                                bool open,
                                const QString &errorString,
-                               const QString &hostName)
+                               const QString &hostName,
+                               const QString &macAddress)
 {
     const int row = ui->resultTable->rowCount();
     ui->resultTable->insertRow(row);
@@ -112,6 +117,8 @@ void MainWindow::onHostScanned(const QString &ip,
     auto *ipItem = new QTableWidgetItem(ip);
     const QString hostDisplay = hostName.isEmpty() ? tr(" ") : hostName;
     auto *hostItem = new QTableWidgetItem(hostDisplay);
+    const QString macDisplay = macAddress.isEmpty() ? tr(" ") : macAddress;
+    auto *macItem = new QTableWidgetItem(macDisplay);
     auto *openItem = new QTableWidgetItem();
     if (open) {
         openItem->setIcon(m_ledIcon);
@@ -122,8 +129,9 @@ void MainWindow::onHostScanned(const QString &ip,
 
     ui->resultTable->setItem(row, 0, ipItem);
     ui->resultTable->setItem(row, 1, hostItem);
-    ui->resultTable->setItem(row, 2, openItem);
-    ui->resultTable->setItem(row, 3, errItem);
+    ui->resultTable->setItem(row, 2, macItem);
+    ui->resultTable->setItem(row, 3, openItem);
+    ui->resultTable->setItem(row, 4, errItem);
 }
 
 void MainWindow::onScanFinished()
@@ -134,7 +142,7 @@ void MainWindow::onScanFinished()
     ui->scanButton->setEnabled(true);
 
     if (wasScanning) {
-        QApplication::beep();
+        m_completionSound.play();
     }
 }
 

@@ -6,6 +6,7 @@
 #include <QHostAddress>
 #include <QHostInfo>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QStringList>
 #include <QtConcurrent/QtConcurrent>
 
@@ -59,7 +60,8 @@ void WorkerScanner::scan(const QString &base,
         }
 
         const QString hostName = resolveHostName(ip);
-        emit hostScanned(ip, ok, err, hostName);
+        const QString macAddress = resolveMacAddress(ip);
+        emit hostScanned(ip, ok, err, hostName, macAddress);
 
         if (ok) {
             socket.disconnectFromHost();
@@ -125,6 +127,47 @@ QString WorkerScanner::resolveHostName(const QString &ip)
     }
 
     return {};
+}
+
+QString WorkerScanner::resolveMacAddress(const QString &ip)
+{
+    if (shouldStop()) {
+        return {};
+    }
+
+    QProcess arp;
+#ifdef Q_OS_WIN
+    const QStringList args = {
+        QStringLiteral("-a"),
+        ip
+    };
+#else
+    const QStringList args = {
+        QStringLiteral("-n"),
+        ip
+    };
+#endif
+
+    arp.start(QStringLiteral("arp"), args);
+    if (!arp.waitForStarted(250)) {
+        return {};
+    }
+
+    waitForProcess(arp, 1500);
+    if (shouldStop()) {
+        return {};
+    }
+
+    const QString output = arp.readAllStandardOutput();
+    static const QRegularExpression macRe(QStringLiteral("([0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5})"));
+    const QRegularExpressionMatch match = macRe.match(output);
+    if (!match.hasMatch()) {
+        return {};
+    }
+
+    QString macAddress = match.captured(1).toUpper();
+    macAddress.replace(QStringLiteral("-"), QStringLiteral(":"));
+    return macAddress;
 }
 
 bool WorkerScanner::waitForConnected(QTcpSocket &socket, int timeoutMs)

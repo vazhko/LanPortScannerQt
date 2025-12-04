@@ -22,12 +22,17 @@ public slots:
     void stopScan();
 
 signals:
-    void hostScanned(const QString &ip, bool open, const QString &errorString, const QString &hostName);
+    void hostScanned(const QString &ip,
+                     bool open,
+                     const QString &errorString,
+                     const QString &hostName,
+                     const QString &macAddress);
     void scanFinished();
 
 private:
     bool isHostReachable(const QString &ip, int timeoutMs);
     QString resolveHostName(const QString &ip);
+    QString resolveMacAddress(const QString &ip);
     bool waitForConnected(QTcpSocket &socket, int timeoutMs);
     bool waitForDisconnected(QTcpSocket &socket, int timeoutMs);
     bool waitForProcess(QProcess &process, int timeoutMs);
