@@ -3,6 +3,7 @@
 #include <QHash>
 #include <QIcon>
 #include <QMainWindow>
+#include <QProgressBar>
 #include <QSoundEffect>
 #include <QColor>
 #include <QString>
@@ -68,4 +69,7 @@ private:
     WorkerScanner *m_worker;
     QHash<QString, HostInfo> m_previousHosts;
     QHash<QString, HostInfo> m_currentHosts;
+    QProgressBar *m_progressBar;
+    int m_totalHosts;
+    int m_scannedHosts;
 };

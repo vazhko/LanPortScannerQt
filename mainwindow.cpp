@@ -9,6 +9,8 @@
 #include <QMetaObject>
 #include <QPainter>
 #include <QPixmap>
+#include <QProgressBar>
+#include <QStatusBar>
 #include <QTableWidgetItem>
 #include <QThread>
 #include <QUrl>
@@ -87,6 +89,9 @@ MainWindow::MainWindow(QWidget *parent)
       m_hasPreviousResults(false),
       m_scanWasCancelled(false),
       m_completionSound(this),
+      m_progressBar(new QProgressBar(this)),
+      m_totalHosts(0),
+      m_scannedHosts(0),
       m_workerThread(new QThread(this)),
       m_worker(new WorkerScanner())
 {
@@ -103,6 +108,13 @@ MainWindow::MainWindow(QWidget *parent)
     // Робітник працює в окремому потоці
     m_worker->moveToThread(m_workerThread);
     connect(m_workerThread, &QThread::finished, m_worker, &QObject::deleteLater);
+
+    statusBar()->addPermanentWidget(m_progressBar);
+    m_progressBar->setVisible(false);
+    m_progressBar->setMinimum(0);
+    m_progressBar->setMaximum(1);
+    m_progressBar->setValue(0);
+    m_progressBar->setFormat(tr("%v/%m"));
 
     setupConnections();
 
@@ -178,6 +190,16 @@ void MainWindow::startScan()
     const QString base = ui->baseSubnetEdit->text().trimmed();
     const int startHost = ui->startHostSpin->value();
     const int endHost = ui->endHostSpin->value();
+    const int hostFrom = qMin(startHost, endHost);
+    const int hostTo = qMax(startHost, endHost);
+    m_totalHosts = qMax(1, hostTo - hostFrom + 1);
+    m_scannedHosts = 0;
+    m_progressBar->setRange(0, m_totalHosts);
+    m_progressBar->setValue(0);
+    m_progressBar->setFormat(tr("%v/%m"));
+    m_progressBar->setVisible(true);
+    statusBar()->showMessage(
+        tr("Сканування %1/%2").arg(m_scannedHosts).arg(m_totalHosts));
     const quint16 port = static_cast<quint16>(ui->portSpin->value());
     const int timeoutMs = ui->timeoutSpin->value();
 
@@ -207,6 +229,10 @@ void MainWindow::onHostScanned(const QString &ip,
     info.error = errorString;
     info.portOpen = open;
     m_currentHosts.insert(ip, info);
+    ++m_scannedHosts;
+    m_progressBar->setValue(qMin(m_totalHosts, m_scannedHosts));
+    statusBar()->showMessage(
+        tr("Скановано %1 з %2").arg(m_scannedHosts).arg(m_totalHosts));
 }
 
 void MainWindow::onScanFinished()
@@ -215,6 +241,8 @@ void MainWindow::onScanFinished()
     m_isScanning = false;
     ui->scanButton->setText(tr("Сканувати"));
     ui->scanButton->setEnabled(true);
+    m_progressBar->setVisible(false);
+    statusBar()->clearMessage();
 
     if (wasScanning && !m_scanWasCancelled) {
         m_completionSound.play();

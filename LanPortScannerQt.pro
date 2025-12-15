@@ -21,7 +21,10 @@ FORMS += \
     mainwindow.ui
 
 RESOURCES += \
+    appicon.qrc \
     sounds.qrc
+
+RC_ICONS += appicon.ico
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin
